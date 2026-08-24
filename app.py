@@ -430,9 +430,13 @@ class Handler(BaseHTTPRequestHandler):
                 STATE["revision"] += 1
             return self._send_json(public_state())
         if path == "/api/state/reset":
-            ensure_selected_problem()
+            # '대기 화면으로'는 게임을 처음부터 다시 준비하는 버튼이다.
+            # 점수 기록은 유지하고 문제 위치만 문제 01로 되돌린다.
+            problems = get_all_problems()
+            first_id = problems[0]["id"] if problems else None
             with STATE_LOCK:
-                STATE["phase"] = "ready"
+                STATE["problem_id"] = first_id
+                STATE["phase"] = "ready" if first_id else "idle"
                 STATE["started_at"] = None
                 STATE["revision"] += 1
             return self._send_json(public_state())

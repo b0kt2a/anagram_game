@@ -37,13 +37,13 @@ body.danger-fading #electricFrame{opacity:0!important}
 #ready,#problemWord,#finalAnswer,#timeOver{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center}
 #ready{flex-direction:column;z-index:7}#ready strong{font-size:clamp(50px,8vw,96px)}#ready span{margin-top:12px;color:#777;font-size:15px}
 #problemWord{font-weight:900;font-size:clamp(44px,7vw,84px);letter-spacing:.075em;text-indent:.075em;text-shadow:0 0 26px rgba(139,92,255,.22);z-index:3;padding:0 44px}
-#subtext{position:absolute;left:0;right:0;bottom:36px;text-align:center;color:#777;font-size:14px;letter-spacing:.08em;z-index:3}
+#subtext{display:none!important;position:absolute;left:0;right:0;bottom:36px;text-align:center;color:#777;font-size:14px;letter-spacing:.08em;z-index:3}
 #syllableLayer,#jamoLayer{position:absolute;inset:0;pointer-events:none;z-index:4}
 .syllable{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(44px,6.5vw,80px);text-shadow:0 0 24px rgba(139,92,255,.22)}
 .jamo{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(30px,4.5vw,56px);will-change:left,top,transform,opacity;filter:drop-shadow(0 0 12px rgba(255,255,255,.14))}
 #finalAnswer{font-weight:900;font-size:clamp(42px,6vw,78px);letter-spacing:.04em;text-indent:.04em;opacity:0;transform:scale(.74);z-index:5;text-shadow:0 0 38px rgba(139,92,255,.6);padding:0 44px}
 #themeMeta{position:absolute;left:0;right:0;top:63%;text-align:center;color:#8f8f99;font-size:16px;letter-spacing:.03em;opacity:0;z-index:5}
-#timeOver{flex-direction:column;opacity:0;pointer-events:none;z-index:6}#timeOver strong{font-size:clamp(46px,7vw,86px);letter-spacing:.05em}#timeOver span{margin-top:12px;color:#aaa;font-size:16px}
+#timeOver{flex-direction:column;opacity:0;pointer-events:none;z-index:6}#timeOver strong{font-size:clamp(46px,7vw,86px);letter-spacing:.05em}#timeOver span{display:none!important;margin-top:12px;color:#aaa;font-size:16px}
 .progress{height:5px;margin-top:14px;border-radius:999px;overflow:hidden;background:#17171c}#bar{height:100%;width:100%;background:linear-gradient(90deg,#6e46d9,#8b5cff);transform-origin:left}
 
 #resultScreen{
@@ -61,24 +61,26 @@ body.danger-fading #electricFrame{opacity:0!important}
   visibility:hidden;
 }
 #resultScreen.show{opacity:1;visibility:visible}
-#resultScreen h2{margin:0 0 22px;font-size:clamp(30px,4.5vw,54px);letter-spacing:.05em}
-#resultRows{width:min(700px,78%);display:flex;flex-direction:column;gap:10px}
+#resultScreen h2{margin:0 0 30px;font-size:clamp(42px,5.6vw,70px);letter-spacing:.05em}
+#resultRows{width:min(860px,84%);display:flex;flex-direction:column;gap:13px}
 .result-row{
   display:grid;grid-template-columns:110px 1fr 100px;gap:18px;align-items:center;
-  padding:13px 22px;border:1px solid #2d2d38;border-radius:15px;
+  padding:17px 26px;border:1px solid #2d2d38;border-radius:17px;
   background:rgba(13,13,18,.9);opacity:0;transform:translateY(16px) scale(.98)
 }
 .result-row.show{animation:rankIn .48s cubic-bezier(.2,.9,.2,1) forwards}
 .result-row.first{border-color:#8b5cff;box-shadow:0 0 32px rgba(139,92,255,.2)}
-.result-rank{font-size:22px;font-weight:1000;color:#a98fff}
-.result-team{font-size:24px;font-weight:900}
-.result-score{text-align:right;font-size:20px;font-weight:900;color:#ddd}
+.result-rank{font-size:27px;font-weight:1000;color:#a98fff}
+.result-team{font-size:29px;font-weight:900}
+.result-score{text-align:right;font-size:25px;font-weight:900;color:#ddd}
 @keyframes rankIn{to{opacity:1;transform:translateY(0) scale(1)}}
 
 
 #answerInfo{
- position:absolute;inset:0;z-index:6;display:grid;grid-template-columns:minmax(220px,36%) 1fr;
- gap:52px;align-items:center;padding:38px 72px;opacity:0;visibility:hidden;pointer-events:none
+ position:absolute;inset:0;z-index:6;
+ display:grid;grid-template-columns:260px minmax(360px,520px);
+ gap:64px;align-items:center;justify-content:center;
+ padding:38px 54px;opacity:0;visibility:hidden;pointer-events:none
 }
 .posterWrap{height:330px;display:flex;align-items:center;justify-content:center}
 #posterImg{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 18px 45px rgba(0,0,0,.48)}
@@ -86,10 +88,16 @@ body.danger-fading #electricFrame{opacity:0!important}
 .infoTitle{font-size:clamp(38px,5vw,68px);font-weight:1000;line-height:1.08;margin-bottom:24px}
 .infoRows{font-size:18px}.infoInline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.infoInline span{color:#ddd;font-weight:750}.infoInline i{color:#5f5f69;font-style:normal}
 
+
+#confettiCanvas{
+  position:fixed;inset:0;width:100vw;height:100vh;
+  pointer-events:none;z-index:10050;
+}
+
 </style>
 </head>
 <body>
-<div id="outerPulse"></div>
+<div id="outerPulse"></div><canvas id="confettiCanvas"></canvas>
 <div class="wrap">
 <div class="top"><div id="counter">문제 01 / 01</div><div id="timer">00:30</div></div>
 <div id="stage">
@@ -113,7 +121,7 @@ body.danger-fading #electricFrame{opacity:0!important}
     <div id="infoShop" class="infoShop"></div>
     <div id="infoTitle" class="infoTitle"></div>
     <div class="infoRows infoInline">
-      <span id="infoGenre"></span><i> / </i><span id="infoDifficulty"></span><i> / </i><span id="infoTime"></span>
+      <span id="infoGenre"></span><i> · </i><span id="infoDifficulty"></span><i> · </i><span id="infoTime"></span>
     </div>
   </div>
 </div>
@@ -134,6 +142,57 @@ const CHO=["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","�
 function clean(s){return String(s??'').replace(/[\s·:|/\\\-_,.()\[\]{}]+/g,'')}function splitChar(ch){const c=ch.charCodeAt(0);if(c<0xAC00||c>0xD7A3)return[ch];const n=c-0xAC00,a=[CHO[Math.floor(n/588)],JUNG[Math.floor((n%588)/28)]],j=n%28;if(JONG[j])a.push(JONG[j]);return a}function splitString(s){return[...clean(s)].flatMap(splitChar)}
 const $=id=>document.getElementById(id),body=document.body,stage=$('stage'),timer=$('timer'),bar=$('bar'),ready=$('ready'),problemWord=$('problemWord'),subtext=$('subtext'),syllableLayer=$('syllableLayer'),jamoLayer=$('jamoLayer'),finalAnswer=$('finalAnswer'),themeMeta=$('themeMeta'),answerInfo=$('answerInfo'),posterImg=$('posterImg'),infoShop=$('infoShop'),infoTitle=$('infoTitle'),infoGenre=$('infoGenre'),infoTime=$('infoTime'),infoDifficulty=$('infoDifficulty'),timeOver=$('timeOver'),resultScreen=$('resultScreen'),resultRows=$('resultRows'),counter=$('counter'),sparkGroup=$('sparkGroup'),turbulence=$('turbulence');
 let state=null,lastRevision=-1,screenInitialized=false,localPhase='idle',sparkTimer=null,sparkSeed=8,revealToken=0,timeOverToken=0;
+
+const confettiCanvas=$('confettiCanvas');
+const confettiCtx=confettiCanvas.getContext('2d');
+let confettiRAF=null;
+
+function resizeConfetti(){
+  const dpr=Math.max(1,window.devicePixelRatio||1);
+  confettiCanvas.width=Math.floor(innerWidth*dpr);
+  confettiCanvas.height=Math.floor(innerHeight*dpr);
+  confettiCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',resizeConfetti);
+resizeConfetti();
+
+/* 1등이 공개되는 순간 화면 전체에 꽃가루를 터뜨린다. */
+function burstConfetti(){
+  if(confettiRAF)cancelAnimationFrame(confettiRAF);
+  const pieces=Array.from({length:180},(_,i)=>({
+    x:innerWidth*(.18+Math.random()*.64),
+    y:-20-Math.random()*100,
+    vx:(Math.random()-.5)*6,
+    vy:3+Math.random()*5,
+    rot:Math.random()*Math.PI*2,
+    vr:(Math.random()-.5)*.24,
+    w:6+Math.random()*8,
+    h:4+Math.random()*7,
+    life:150+Math.random()*90,
+    hue:(i*47)%360
+  }));
+  let frame=0;
+  function draw(){
+    confettiCtx.clearRect(0,0,innerWidth,innerHeight);
+    pieces.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.vy+=.035;p.rot+=p.vr;p.life--;
+      confettiCtx.save();
+      confettiCtx.translate(p.x,p.y);
+      confettiCtx.rotate(p.rot);
+      confettiCtx.fillStyle=`hsl(${p.hue} 90% 62%)`;
+      confettiCtx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      confettiCtx.restore();
+    });
+    frame++;
+    if(frame<220 && pieces.some(p=>p.life>0 && p.y<innerHeight+50)){
+      confettiRAF=requestAnimationFrame(draw);
+    }else{
+      confettiCtx.clearRect(0,0,innerWidth,innerHeight);
+      confettiRAF=null;
+    }
+  }
+  draw();
+}
 
 /* 포스터 파일이 없거나 파일명이 틀렸을 때 깨진 이미지 아이콘을 숨긴다. */
 posterImg.addEventListener('error',()=>{
@@ -175,7 +234,7 @@ async function fadeDangerToTimeOver(){
 function resetVisual(s){
   revealToken++;timeOverToken++;clearDangerImmediate();localPhase='ready';
   const p=s.problem;if(!p)return;
-  counter.textContent=`문제 ${String(s.problem_number).padStart(2,'0')} / ${String(s.problem_count).padStart(2,'0')}`;
+  counter.textContent=`문제 ${String(s.problem_number).padStart(2,'0')}`;
   timer.textContent=fmt(p.limit_seconds);bar.style.transform='scaleX(1)';
   ready.getAnimations().forEach(a=>a.cancel());ready.querySelector('strong').textContent=`문제 ${String(s.problem_number).padStart(2,'0')}`;ready.style.cssText='';
   problemWord.getAnimations().forEach(a=>a.cancel());problemWord.textContent=p.source;problemWord.style.opacity=0;problemWord.style.visibility='hidden';problemWord.style.transform='';
@@ -225,7 +284,7 @@ async function reveal(s){
   await wait(180);
   finalAnswer.animate([{opacity:0,transform:'scale(.72)',filter:'blur(12px)'},{opacity:1,transform:'scale(1.07)',filter:'blur(0)'},{opacity:1,transform:'scale(1)',filter:'blur(0)'}],{duration:700,fill:'forwards'});
   // 완성된 정답을 잠깐 보여준 뒤, 정답과 정보 화면을 겹쳐 크로스페이드.
-  await wait(1050);
+  await wait(2050);
   if(token!==revealToken)return;
   answerInfo.style.visibility='visible';
   finalAnswer.animate(
@@ -259,7 +318,11 @@ async function showResultsScreen(){
   // 5위 → 1위 분위기로 아래쪽부터 순차 등장
   const els=[...resultRows.children];
   const revealOrder=[...els].reverse();
-  revealOrder.forEach((el,i)=>setTimeout(()=>el.classList.add('show'),280+i*520));
+  revealOrder.forEach((el,i)=>setTimeout(()=>{
+    el.classList.add('show');
+    const rankText=el.querySelector('.result-rank')?.textContent||'';
+    if(rankText.includes('1등'))burstConfetti();
+  },280+i*620));
 }
 
 async function poll(){

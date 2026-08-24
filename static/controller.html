@@ -204,7 +204,7 @@ function updateCountdown(){
 }
 $('start').onclick=async()=>{state=await api('/api/state/start',{method:'POST',body:'{}'});render();$('status').textContent='문제 공개 + 타이머 시작!'};
 $('reveal').onclick=async()=>{document.body.classList.remove('gm-danger');state=await api('/api/state/reveal',{method:'POST',body:'{}'});render();$('status').textContent='정답 공개 애니메이션 실행!'};
-$('reset').onclick=async()=>{document.body.classList.remove('gm-danger');state=await api('/api/state/reset',{method:'POST',body:'{}'});render();$('status').textContent='대기 화면으로 돌아감.'};
+$('reset').onclick=async()=>{document.body.classList.remove('gm-danger');state=await api('/api/state/reset',{method:'POST',body:'{}'});render();$('status').textContent='문제 01 대기 화면으로 돌아감.'};
 
 $('next').onclick=async()=>{
   document.body.classList.remove('gm-danger');
