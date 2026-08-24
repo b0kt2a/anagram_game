@@ -67,6 +67,23 @@ h1{margin:0 0 6px;font-size:30px}h2{margin:0 0 15px;font-size:20px}.muted{color:
   .answer,.source,.meta{grid-column:2/3}.orderBtns{grid-column:3;grid-row:1/5;align-self:center}
   .actions{flex-wrap:wrap}.danger{margin-left:0}
 }
+
+.readonly-banner{
+  display:none;
+  margin-bottom:16px;
+  padding:13px 16px;
+  border:1px solid #3d3554;
+  border-radius:13px;
+  background:rgba(139,92,255,.08);
+  color:#c6b8ff;
+  font-size:13px;
+  font-weight:800;
+}
+body.readonly-mode .readonly-banner{display:block}
+body.readonly-mode #editorCard{display:none}
+body.readonly-mode .orderBtns{display:none!important}
+body.readonly-mode .item{cursor:default}
+
 </style>
 </head>
 <body>
@@ -84,8 +101,12 @@ h1{margin:0 0 6px;font-size:30px}h2{margin:0 0 15px;font-size:20px}.muted{color:
   </div>
 </header>
 
+<div class="readonly-banner">
+  배포된 문제관리 페이지는 읽기 전용이야. 문제 추가·수정·순서 변경은 로컬(127.0.0.1)에서만 가능해.
+</div>
+
 <!-- 문제 입력/수정 폼 -->
-<section class="card">
+<section class="card" id="editorCard">
   <h2 id="formTitle">문제 추가</h2>
 
   <div class="form-grid">
@@ -127,6 +148,14 @@ h1{margin:0 0 6px;font-size:30px}h2{margin:0 0 15px;font-size:20px}.muted{color:
    ============================================================ */
 
 const $=id=>document.getElementById(id);
+
+/* 로컬 서버에서만 DB 편집을 허용한다.
+   Render 같은 배포 주소에서는 문제 목록 확인만 가능하다. */
+const LOCAL_HOSTS=new Set(['127.0.0.1','localhost','::1']);
+const isLocalEditor=LOCAL_HOSTS.has(location.hostname);
+if(!isLocalEditor){
+  document.body.classList.add('readonly-mode');
+}
 let problems=[],selectedId=null;
 
 function esc(s){
@@ -174,9 +203,9 @@ function renderList(){
         <button class="orderBtn downBtn" ${i===problems.length-1?'disabled':''}>↓</button>
       </div>
     `;
-    e.onclick=()=>selectProblem(p);
-    e.querySelector('.upBtn').onclick=async ev=>{ev.stopPropagation();if(i>0)await moveProblem(p.id,'up');};
-    e.querySelector('.downBtn').onclick=async ev=>{ev.stopPropagation();if(i<problems.length-1)await moveProblem(p.id,'down');};
+    e.onclick=()=>{ if(isLocalEditor) selectProblem(p); };
+    e.querySelector('.upBtn').onclick=async ev=>{ev.stopPropagation();if(isLocalEditor&&i>0)await moveProblem(p.id,'up');};
+    e.querySelector('.downBtn').onclick=async ev=>{ev.stopPropagation();if(isLocalEditor&&i<problems.length-1)await moveProblem(p.id,'down');};
     list.appendChild(e);
   });
 }
@@ -267,7 +296,7 @@ $('answer').addEventListener('input',validate);
 $('newBtn').onclick=clearForm;
 
 /* 문제 저장/수정 */
-$('save').onclick=async()=>{
+$('save').onclick=async()=>{ if(!isLocalEditor)return;
   if(!(await validate()))return;
 
   const data={
@@ -295,7 +324,7 @@ $('save').onclick=async()=>{
 };
 
 /* 선택 문제 삭제 */
-$('deleteBtn').onclick=async()=>{
+$('deleteBtn').onclick=async()=>{ if(!isLocalEditor)return;
   if(!selectedId||!confirm('선택한 문제를 삭제할까?'))return;
   try{
     await api('/api/problems/'+selectedId,{method:'DELETE'});

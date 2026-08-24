@@ -9,7 +9,7 @@
 body{min-height:100vh}
 header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:18px}
 h1{margin:0;font-size:30px;color:#fff}h2{color:#fff}.card{box-shadow:0 12px 36px rgba(0,0,0,.16)}.nav{display:flex;gap:8px}.nav a{color:#bbb;text-decoration:none;padding:9px 12px;border:1px solid #303039;border-radius:11px;background:#141419}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,680px);justify-content:center;gap:18px;align-items:start}
 .list{display:flex;flex-direction:column;gap:9px;max-height:680px;overflow:auto}
 .item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;background:#0c0c10;border:1px solid #22222a;border-radius:15px;padding:11px 12px;cursor:pointer}
 .item.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px rgba(139,92,255,.2)}
@@ -100,11 +100,10 @@ body.gm-danger #gmDangerPulse{
 <body><div id="gmDangerPulse"></div>
 <div class="wrap">
 <header>
-  <div><h1>진행자 화면</h1><div class="muted">DB 출제 순서대로 진행 · 카운트다운 · 팀별 정답 체크</div></div>
+  <div><h1>진행자 화면</h1><div class="muted">카운트다운 · 팀별 정답 체크 · 순차 진행</div></div>
   <div class="nav"><a href="/manage">문제관리</a><a href="/screen" target="_blank">관객화면</a></div>
 </header>
 <div class="grid">
-  <section class="card"><h2>문제은행</h2><div id="list" class="list"></div></section>
   <aside class="card">
     <h2>현재 선택</h2>
     <div id="current" class="current"></div>
@@ -149,15 +148,9 @@ async function api(url,opt={}){
 function fmt(sec){return`00:${String(Math.max(0,sec)).padStart(2,'0')}`}
 async function refreshAll(){problems=(await api('/api/problems')).problems;state=await api('/api/state');results=await api('/api/results');render()}
 function render(){
-  const list=$('list'); list.innerHTML='';
-  problems.forEach((p,i)=>{
-    const active=state?.problem?.id===p.id;
-    const e=document.createElement('div');e.className='item'+(active?' active':'');
-    e.innerHTML=`<div class="num">${String(i+1).padStart(2,'0')}</div><div><div class="answer">${esc(p.answer)}</div><div class="source">${esc(p.source)}</div></div><div class="time">30s</div>`;
-    /* 진행자 화면에서는 문제 목록을 클릭해도 선택되지 않는다. */
-    list.appendChild(e);
-  });
-  const p=state?.problem;
+  // 진행자 화면에서는 문제은행을 표시하지 않는다.
+  // 출제 순서는 문제관리에서 미리 정하고, 여기서는 현재 문제 진행만 담당한다.
+const p=state?.problem;
   if(!p){$('current').innerHTML='문제 없음';return}
   $('current').innerHTML=`<div class="muted">문제 ${state.problem_number} / ${state.problem_count}</div><div class="big">${esc(p.answer)}</div><div style="font-size:17px;font-weight:800;color:#aaa;margin-top:8px">${esc(p.source)}</div>`;
   renderTeamChecks();
