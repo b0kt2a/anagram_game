@@ -77,21 +77,62 @@ body.danger-fading #electricFrame{opacity:0!important}
 
 
 #answerInfo{
- position:absolute;inset:0;z-index:6;
- display:grid;grid-template-columns:260px minmax(360px,520px);
- gap:64px;align-items:center;justify-content:center;
- padding:38px 54px;opacity:0;visibility:hidden;pointer-events:none
+  position:absolute;
+  inset:0;
+  z-index:6;
+  display:grid;
+  grid-template-columns:45% 55%;
+  align-items:center;
+  padding:34px 54px;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
 }
-.posterWrap{height:330px;display:flex;align-items:center;justify-content:center}
+.posterWrap{
+  height:330px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding-right:18px;
+}
 #posterImg{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 18px 45px rgba(0,0,0,.48)}
-.infoText{text-align:left}.infoShop{font-size:15px;color:#8f8f99;letter-spacing:.08em;margin-bottom:10px}
-.infoTitle{font-size:clamp(38px,5vw,68px);font-weight:1000;line-height:1.08;margin-bottom:24px}
-.infoRows{font-size:18px}.infoInline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.infoInline span{color:#ddd;font-weight:750}.infoInline i{color:#5f5f69;font-style:normal}
+.infoText{
+  width:min(520px,88%);
+  justify-self:center;
+  text-align:left;
+  padding-left:18px;
+}.infoShop{font-size:15px;color:#8f8f99;letter-spacing:.08em;margin-bottom:10px}
+.infoTitle{
+  font-size:clamp(42px,5.1vw,68px);
+  font-weight:1000;
+  line-height:1.08;
+  margin-bottom:24px;
+  white-space:nowrap;
+  letter-spacing:-.025em;
+}
+.infoRows{font-size:18px}
+.infoInline{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+.infoInline span{color:#ddd;font-weight:750;padding:0 16px}
+.infoInline span:first-child{padding-left:0}
+.infoInline span:last-child{padding-right:0}
+.infoInline i{
+  width:1px;height:18px;background:#666673;
+  display:inline-block;font-size:0;line-height:0;flex:0 0 1px
+}
 
 
 #confettiCanvas{
   position:fixed;inset:0;width:100vw;height:100vh;
   pointer-events:none;z-index:10050;
+}
+
+
+@media(max-width:850px){
+  #answerInfo{grid-template-columns:42% 58%;padding:28px 34px}
+  .posterWrap{height:290px;padding-right:10px}
+  .infoText{width:92%;padding-left:10px}
+  .infoTitle{font-size:clamp(36px,5.4vw,56px)}
+  .infoInline span{padding:0 11px}
 }
 
 </style>
@@ -115,13 +156,14 @@ body.danger-fading #electricFrame{opacity:0!important}
 <div id="problemWord"></div><div id="subtext">테마 제목을 맞혀주세요</div>
 <div id="syllableLayer"></div><div id="jamoLayer"></div>
 <div id="finalAnswer"></div><div id="themeMeta"></div>
+<!-- 정답 최종 정보 화면: 좌 45% 포스터 / 우 55% 정보 -->
 <div id="answerInfo">
   <div class="posterWrap"><img id="posterImg" alt=""></div>
   <div class="infoText">
     <div id="infoShop" class="infoShop"></div>
     <div id="infoTitle" class="infoTitle"></div>
     <div class="infoRows infoInline">
-      <span id="infoGenre"></span><i> · </i><span id="infoDifficulty"></span><i> · </i><span id="infoTime"></span>
+      <span id="infoGenre"></span><i aria-hidden="true"></i><span id="infoDifficulty"></span><i aria-hidden="true"></i><span id="infoTime"></span>
     </div>
   </div>
 </div>
