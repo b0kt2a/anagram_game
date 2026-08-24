@@ -46,6 +46,9 @@ body.danger-fading #electricFrame{opacity:0!important}
 #timeOver{flex-direction:column;opacity:0;pointer-events:none;z-index:6}#timeOver strong{font-size:clamp(46px,7vw,86px);letter-spacing:.05em}#timeOver span{display:none!important;margin-top:12px;color:#aaa;font-size:16px}
 .progress{height:5px;margin-top:14px;border-radius:999px;overflow:hidden;background:#17171c}#bar{height:100%;width:100%;background:linear-gradient(90deg,#6e46d9,#8b5cff);transform-origin:left}
 
+/* ============================================================
+   ★ 최종 순위 발표 전체화면
+   ============================================================ */
 #resultScreen{
   position:fixed;
   inset:0;
@@ -61,7 +64,9 @@ body.danger-fading #electricFrame{opacity:0!important}
   visibility:hidden;
 }
 #resultScreen.show{opacity:1;visibility:visible}
+/* ★ 'FINAL RESULTS' 제목 크기 */
 #resultScreen h2{margin:0 0 30px;font-size:clamp(42px,5.6vw,70px);letter-spacing:.05em}
+/* ★ 순위 카드 묶음의 전체 폭 / 카드 사이 간격 */
 #resultRows{width:min(860px,84%);display:flex;flex-direction:column;gap:13px}
 .result-row{
   display:grid;grid-template-columns:110px 1fr 100px;gap:18px;align-items:center;
@@ -76,6 +81,11 @@ body.danger-fading #electricFrame{opacity:0!important}
 @keyframes rankIn{to{opacity:1;transform:translateY(0) scale(1)}}
 
 
+/* ============================================================
+   ★ 정답 공개 후 포스터 + 테마 정보 화면
+   - grid-template-columns : 포스터/정보 영역 비율
+   - padding               : 전체 안쪽 여백
+   ============================================================ */
 #answerInfo{
   position:absolute;
   inset:0;
@@ -88,6 +98,8 @@ body.danger-fading #electricFrame{opacity:0!important}
   visibility:hidden;
   pointer-events:none;
 }
+/* ★ 포스터 영역
+   height를 바꾸면 포스터가 들어가는 최대 세로 영역이 달라짐 */
 .posterWrap{
   height:330px;
   display:flex;
@@ -95,13 +107,24 @@ body.danger-fading #electricFrame{opacity:0!important}
   justify-content:center;
   padding-right:18px;
 }
+/* ★ 실제 포스터 이미지
+   max-width / max-height : 포스터 최대 크기
+   border-radius          : 포스터 모서리 둥글기 */
 #posterImg{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 18px 45px rgba(0,0,0,.48)}
+/* ★ 우측 정보 묶음 전체
+   width        : 정보 영역 폭
+   padding-left : 포스터와 정보 사이 체감 간격 */
 .infoText{
   width:min(520px,88%);
   justify-self:center;
   text-align:left;
   padding-left:18px;
-}.infoShop{font-size:15px;color:#8f8f99;letter-spacing:.08em;margin-bottom:10px}
+}/* ★ 매장명
+   font-size를 키우면 매장명 글씨가 커짐 */
+.infoShop{font-size:15px;color:#8f8f99;letter-spacing:.08em;margin-bottom:10px}
+/* ★ 테마 제목
+   font-size : 제목 크기
+   현재 최대 8글자 정도를 한 줄로 보여주도록 설정 */
 .infoTitle{
   font-size:clamp(42px,5.1vw,68px);
   font-weight:1000;
@@ -110,17 +133,25 @@ body.danger-fading #electricFrame{opacity:0!important}
   white-space:nowrap;
   letter-spacing:-.025em;
 }
+/* ★ 장르 │ 난이도 │ 플레이타임 전체 글씨 크기 */
 .infoRows{font-size:18px}
+/* ★ 장르/난이도/플레이타임 한 줄 배치 */
 .infoInline{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+/* ★ 장르, 난이도, 플레이타임 각각의 글자
+   padding을 조절하면 세로 구분선과 글자 사이 간격이 달라짐 */
 .infoInline span{color:#ddd;font-weight:750;padding:0 16px}
 .infoInline span:first-child{padding-left:0}
 .infoInline span:last-child{padding-right:0}
+/* ★ 장르 │ 난이도 │ 플레이타임 사이의 세로 구분선
+   height     : 선 높이
+   background : 선 색상 */
 .infoInline i{
   width:1px;height:18px;background:#666673;
   display:inline-block;font-size:0;line-height:0;flex:0 0 1px
 }
 
 
+/* ★ 최종 결과 컨페티 전용 캔버스 */
 #confettiCanvas{
   position:fixed;inset:0;width:100vw;height:100vh;
   pointer-events:none;z-index:10050;
@@ -403,9 +434,11 @@ async function showResultsScreen(){
   const revealOrder=[...els].reverse();
   revealOrder.forEach((el,i)=>setTimeout(()=>{
     el.classList.add('show');
-    const rankText=el.querySelector('.result-rank')?.textContent||'';
-    if(rankText.includes('1등'))burstConfetti();
   },280+i*620));
+
+  // 모든 팀 결과가 다 나타난 뒤 잠깐 텀을 두고 컨페티는 딱 한 번만 터뜨린다.
+  const allShownDelay = 280 + Math.max(0,revealOrder.length-1)*620 + 700;
+  setTimeout(()=>burstConfetti(), allShownDelay);
 }
 
 async function poll(){
