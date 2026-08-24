@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>애너그램 문제 관리</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+/* ============================================================
+   문제관리 페이지 전용 스타일
+   - 상단: 문제 입력 폼
+   - 하단: 문제은행 목록
+   ============================================================ */
+
+:root{--accent:#8b5cff;--bg:#08080b;--card:#111116;--line:#292932;--muted:#8d8d98}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,"Noto Sans KR",sans-serif}
+.wrap{width:min(1280px,95vw);margin:28px auto 70px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:20px}
+h1{margin:0 0 6px;font-size:30px}h2{margin:0 0 15px;font-size:20px}.muted{color:var(--muted);font-size:13px}
+.nav{display:flex;gap:8px}.nav a{color:#bbb;text-decoration:none;padding:10px 14px;border:1px solid #303039;border-radius:11px;background:#141419}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+
+/* 입력칸은 요청한 순서대로 7개 */
+.form-grid{
+  display:grid;
+  grid-template-columns:1.1fr 1.1fr .9fr .8fr .8fr .8fr 1.2fr;
+  gap:12px;
+  align-items:end
+}
+.field label{display:block;margin:0 0 7px;color:#a5a5af;font-size:12px;font-weight:700}
+.field input{width:100%;height:44px;border-radius:10px;border:1px solid #32323c;background:#0a0a0e;color:#fff;padding:0 12px;font-size:14px;outline:none}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(139,92,255,.12)}
+
+.validation{margin-top:12px;padding:10px 12px;border-radius:10px;background:#0b0b0f;border:1px solid #24242c;color:#9b9ba5;font-size:12px}
+.validation.ok{color:#6ee5a4;border-color:#244c39}.validation.bad{color:#ff7883;border-color:#562b31}
+.poster-note{margin-top:8px;color:#73737e;font-size:12px}
+
+.actions{display:flex;gap:9px;margin-top:12px}.btn{min-height:42px;border:0;border-radius:11px;padding:0 17px;font-weight:800;cursor:pointer}
+.primary{background:var(--accent);color:#fff}.secondary{background:#1b1b22;color:#ddd;border:1px solid #303039}
+.danger{margin-left:auto;background:transparent;color:#c47780;border:1px solid #512d32}
+
+/* 문제은행 */
+.bank{margin-top:18px}.bank-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.count{font-size:12px;color:#777}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{
+  display:grid;
+  grid-template-columns:52px minmax(170px,1fr) minmax(170px,1fr) minmax(360px,2fr) 92px;
+  gap:14px;align-items:center;
+  background:#0b0b0f;border:1px solid #24242c;border-radius:14px;padding:14px 15px;cursor:pointer
+}
+.item:hover{border-color:#42424d;background:#0e0e13}.item.active{border-color:var(--accent)}
+.num{color:#686873;font-weight:900;text-align:center}
+/* 목록의 모든 정보 글씨는 동일한 크기로 통일 */
+.answer,.source,.meta{font-size:17px;font-weight:800;line-height:1.35}
+.answer{color:#fff}.source{color:#e2e2e8}.meta{color:#a6a6b0}
+.orderBtns{display:flex;gap:6px;justify-content:flex-end}
+.orderBtn{width:40px;height:38px;border-radius:9px;border:1px solid #34343f;background:#17171d;color:#ddd;font-size:18px;font-weight:900;cursor:pointer}
+.orderBtn:hover:not(:disabled){border-color:var(--accent);color:#fff}.orderBtn:disabled{opacity:.22;cursor:default}
+.empty{padding:50px;text-align:center;color:#666}
+
+@media(max-width:1050px){.form-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:720px){
+  header{flex-direction:column;align-items:flex-start}
+  .form-grid{grid-template-columns:1fr 1fr}
+  .item{grid-template-columns:42px 1fr 92px}
+  .answer,.source,.meta{grid-column:2/3}.orderBtns{grid-column:3;grid-row:1/5;align-self:center}
+  .actions{flex-wrap:wrap}.danger{margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 상단 제목/이동 버튼 -->
+<header>
+  <div>
+    <h1>문제 관리</h1>
+    <div class="muted">문제는 SQLite DB에 저장돼. 제한시간은 전부 30초로 고정이야.</div>
+  </div>
+  <div class="nav">
+    <a href="/controller">진행자</a>
+    <a href="/screen" target="_blank">관객화면</a>
+  </div>
+</header>
+
+<!-- 문제 입력/수정 폼 -->
+<section class="card">
+  <h2 id="formTitle">문제 추가</h2>
+
+  <div class="form-grid">
+    <div class="field"><label>정답</label><input id="answer" placeholder="예: 행운만물상"></div>
+    <div class="field"><label>애너그램</label><input id="source" placeholder="예: 앵훈남술망"></div>
+    <div class="field"><label>매장명</label><input id="shop_name" placeholder="예: 비트포비아"></div>
+    <div class="field"><label>장르</label><input id="genre" placeholder="예: 드라마 / 공포"></div>
+    <div class="field"><label>공식 난이도</label><input id="official_difficulty" placeholder="예: HARD / ★★★★"></div>
+    <div class="field"><label>테마 플레이타임</label><input id="play_time" placeholder="예: 70분"></div>
+    <div class="field"><label>포스터 파일명</label><input id="poster_filename" placeholder="예: hangun.jpg"></div>
+  </div>
+
+  <div id="validation" class="validation">애너그램과 정답을 입력하면 자모를 자동 검산해.</div>
+  <div class="poster-note">포스터 파일은 <b>static/posters</b> 폴더에 넣고 파일명만 입력하면 돼.</div>
+
+  <div class="actions">
+    <button id="save" class="btn primary">DB에 저장</button>
+    <button id="newBtn" class="btn secondary">새 문제</button>
+    <button id="deleteBtn" class="btn danger" disabled>선택 문제 삭제</button>
+  </div>
+</section>
+
+<!-- 저장된 문제 목록 -->
+<section class="card bank">
+  <div class="bank-head">
+    <h2 style="margin:0">문제은행</h2>
+    <div id="count" class="count"></div>
+  </div>
+  <div id="list" class="list"></div>
+</section>
+
+</div>
+
+<script>
+/* ============================================================
+   문제관리 자바스크립트
+   - DB 조회/저장/수정/삭제
+   - 애너그램 자모 자동검산
+   ============================================================ */
+
+const $=id=>document.getElementById(id);
+let problems=[],selectedId=null;
+
+function esc(s){
+  return String(s??'').replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+async function api(url,opt={}){
+  const r=await fetch(url,{headers:{'Content-Type':'application/json'},cache:'no-store',...opt});
+  const d=await r.json();
+  if(!r.ok)throw d;
+  return d;
+}
+
+/* DB 문제목록 불러오기 */
+async function load(){
+  problems=(await api('/api/problems')).problems;
+  renderList();
+}
+
+/* 문제은행 한 줄: 번호 / 정답 / 애너그램 / 매장-장르-난이도-시간 */
+function renderList(){
+  $('count').textContent=`총 ${problems.length}문제`;
+  const list=$('list');
+  list.innerHTML='';
+
+  if(!problems.length){
+    list.innerHTML='<div class="empty">아직 저장된 문제가 없어.</div>';
+    return;
+  }
+
+  problems.forEach((p,i)=>{
+    const e=document.createElement('div');
+    e.className='item'+(p.id===selectedId?' active':'');
+    const meta=[p.shop_name,p.genre,p.official_difficulty,p.play_time].filter(Boolean).join(' · ');
+
+    e.innerHTML=`
+      <div class="num">${String(i+1).padStart(2,'0')}</div>
+      <div class="answer">${esc(p.answer)}</div>
+      <div class="source">${esc(p.source)}</div>
+      <div class="meta">${esc(meta||'-')}</div>
+      <div class="orderBtns">
+        <button class="orderBtn upBtn" ${i===0?'disabled':''}>↑</button>
+        <button class="orderBtn downBtn" ${i===problems.length-1?'disabled':''}>↓</button>
+      </div>
+    `;
+    e.onclick=()=>selectProblem(p);
+    e.querySelector('.upBtn').onclick=async ev=>{ev.stopPropagation();if(i>0)await moveProblem(p.id,'up');};
+    e.querySelector('.downBtn').onclick=async ev=>{ev.stopPropagation();if(i<problems.length-1)await moveProblem(p.id,'down');};
+    list.appendChild(e);
+  });
+}
+
+
+/* ↑/↓로 바꾼 출제 순서를 즉시 DB에 저장한다. */
+async function moveProblem(problemId,direction){
+  try{
+    const d=await api('/api/problems/move',{method:'POST',body:JSON.stringify({problem_id:problemId,direction})});
+    problems=d.problems;renderList();
+  }catch(e){alert(e.error||'순서 변경 실패');}
+}
+
+
+/* 목록의 문제를 누르면 상단 입력칸으로 불러오기 */
+function selectProblem(p){
+  selectedId=p.id;
+  $('answer').value=p.answer;
+  $('source').value=p.source;
+  $('shop_name').value=p.shop_name||'';
+  $('genre').value=p.genre||'';
+  $('official_difficulty').value=p.official_difficulty||'';
+  $('play_time').value=p.play_time||'';
+  $('poster_filename').value=p.poster_filename||'';
+
+  $('formTitle').textContent='문제 수정';
+  $('save').textContent='수정 저장';
+  $('deleteBtn').disabled=false;
+  renderList();
+  validate();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* 새 문제 입력 상태로 초기화 */
+function clearForm(){
+  selectedId=null;
+  ['answer','source','shop_name','genre','official_difficulty','play_time','poster_filename']
+    .forEach(id=>$(id).value='');
+
+  $('formTitle').textContent='문제 추가';
+  $('save').textContent='DB에 저장';
+  $('deleteBtn').disabled=true;
+  renderList();
+  validate();
+  $('answer').focus();
+}
+
+/* 자모 비교: 부족/초과를 구체적으로 보여준다. */
+async function validate(){
+  const source=$('source').value.trim();
+  const answer=$('answer').value.trim();
+  const box=$('validation');
+
+  if(!source||!answer){
+    box.className='validation';
+    box.textContent='애너그램과 정답을 입력하면 자모를 자동 검산해.';
+    return false;
+  }
+
+  try{
+    const d=await api('/api/validate',{
+      method:'POST',
+      body:JSON.stringify({source,answer})
+    });
+
+    box.className='validation '+(d.ok?'ok':'bad');
+
+    if(d.ok){
+      box.textContent='✓ 자모 100% 일치';
+      return true;
+    }
+
+    const parts=[];
+    (d.missing||[]).forEach(x=>parts.push(`${x.jamo} ${x.count}개 부족`));
+    (d.extra||[]).forEach(x=>parts.push(`${x.jamo} ${x.count}개 초과`));
+    box.textContent=parts.length?parts.join(' · '):'자모가 맞지 않아!';
+    return false;
+
+  }catch(e){
+    box.className='validation bad';
+    box.textContent=e.error||'검산 오류';
+    return false;
+  }
+}
+
+$('source').addEventListener('input',validate);
+$('answer').addEventListener('input',validate);
+$('newBtn').onclick=clearForm;
+
+/* 문제 저장/수정 */
+$('save').onclick=async()=>{
+  if(!(await validate()))return;
+
+  const data={
+    answer:$('answer').value.trim(),
+    source:$('source').value.trim(),
+    shop_name:$('shop_name').value.trim(),
+    genre:$('genre').value.trim(),
+    official_difficulty:$('official_difficulty').value.trim(),
+    play_time:$('play_time').value.trim(),
+    poster_filename:$('poster_filename').value.trim()
+    // limit_seconds는 서버에서 항상 30초로 저장한다.
+  };
+
+  try{
+    if(selectedId){
+      await api('/api/problems/'+selectedId,{method:'PUT',body:JSON.stringify(data)});
+    }else{
+      await api('/api/problems',{method:'POST',body:JSON.stringify(data)});
+    }
+    await load();
+    clearForm();
+  }catch(e){
+    alert(typeof e.error==='string'?e.error:'저장 실패');
+  }
+};
+
+/* 선택 문제 삭제 */
+$('deleteBtn').onclick=async()=>{
+  if(!selectedId||!confirm('선택한 문제를 삭제할까?'))return;
+  try{
+    await api('/api/problems/'+selectedId,{method:'DELETE'});
+    await load();
+    clearForm();
+  }catch(e){
+    alert(e.error||'삭제 실패');
+  }
+};
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>애너그램 관객화면</title>
+<style>
+:root{--bg:#050507;--panel:#101014;--panel2:#0a0a0d;--accent:#8b5cff;--danger:#ff243e;--electric-crawl:.62s;--electric-flicker:.19s}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#050507;color:#fff;font-family:Arial,"Noto Sans KR",sans-serif}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#outerPulse{
+position:fixed;inset:0;pointer-events:none;opacity:0;z-index:1;
+background:rgba(255,28,48,.34);
+mix-blend-mode:screen;
+transition:opacity .45s ease
+}
+body.danger #outerPulse{animation:outerPulse 1s ease-in-out infinite}
+body.danger-fading #outerPulse{opacity:0!important;animation:none}
+@keyframes outerPulse{0%,100%{opacity:.10}50%{opacity:.78}}
+.wrap{position:relative;width:min(1150px,94vw);z-index:2}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;color:#aaa;font-size:14px;letter-spacing:.08em}
+#timer{font-size:22px;font-weight:900;color:#ddd;transition:color .3s,transform .3s}
+body.danger #timer{color:#ff5260}
+#stage{position:relative;height:410px;border-radius:26px;background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid #25252b;overflow:hidden;isolation:isolate}
+#electricFrame{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);pointer-events:none;opacity:0;z-index:8;overflow:visible;transition:opacity .48s cubic-bezier(.2,.7,.2,1)}
+body.danger #electricFrame{opacity:1}
+body.danger-fading #electricFrame{opacity:0!important}
+.electric-glow,.electric-core{fill:none;vector-effect:non-scaling-stroke}
+.electric-glow{stroke:rgba(255,20,45,.72);stroke-width:5;filter:url(#bigGlow);opacity:.68}
+.electric-core{stroke:#ff3c55;stroke-width:2.1;filter:url(#electricNoise);stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:62 9 18 7 96 12 35 6;animation:electricCrawl var(--electric-crawl) linear infinite,electricFlicker var(--electric-flicker) steps(2,end) infinite}
+.spark{fill:none;stroke:#ff5268;stroke-width:2.7;stroke-linecap:round;vector-effect:non-scaling-stroke;filter:url(#hotGlow);opacity:0}
+.spark.hot{animation:sparkFlash .28s ease-out forwards}
+@keyframes electricCrawl{to{stroke-dashoffset:-220}}
+@keyframes electricFlicker{0%{opacity:.38;stroke-width:2}20%{opacity:1;stroke-width:4.1}38%{opacity:.55;stroke-width:2.7}58%{opacity:1;stroke-width:3.8}76%{opacity:.32;stroke-width:2.1}100%{opacity:.92;stroke-width:3.3}}
+@keyframes sparkFlash{0%{opacity:0}12%{opacity:1}48%{opacity:1}100%{opacity:0}}
+#ready,#problemWord,#finalAnswer,#timeOver{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center}
+#ready{flex-direction:column;z-index:7}#ready strong{font-size:clamp(50px,8vw,96px)}#ready span{margin-top:12px;color:#777;font-size:15px}
+#problemWord{font-weight:900;font-size:clamp(44px,7vw,84px);letter-spacing:.075em;text-indent:.075em;text-shadow:0 0 26px rgba(139,92,255,.22);z-index:3;padding:0 44px}
+#subtext{position:absolute;left:0;right:0;bottom:36px;text-align:center;color:#777;font-size:14px;letter-spacing:.08em;z-index:3}
+#syllableLayer,#jamoLayer{position:absolute;inset:0;pointer-events:none;z-index:4}
+.syllable{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(44px,6.5vw,80px);text-shadow:0 0 24px rgba(139,92,255,.22)}
+.jamo{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(30px,4.5vw,56px);will-change:left,top,transform,opacity;filter:drop-shadow(0 0 12px rgba(255,255,255,.14))}
+#finalAnswer{font-weight:900;font-size:clamp(42px,6vw,78px);letter-spacing:.04em;text-indent:.04em;opacity:0;transform:scale(.74);z-index:5;text-shadow:0 0 38px rgba(139,92,255,.6);padding:0 44px}
+#themeMeta{position:absolute;left:0;right:0;top:63%;text-align:center;color:#8f8f99;font-size:16px;letter-spacing:.03em;opacity:0;z-index:5}
+#timeOver{flex-direction:column;opacity:0;pointer-events:none;z-index:6}#timeOver strong{font-size:clamp(46px,7vw,86px);letter-spacing:.05em}#timeOver span{margin-top:12px;color:#aaa;font-size:16px}
+.progress{height:5px;margin-top:14px;border-radius:999px;overflow:hidden;background:#17171c}#bar{height:100%;width:100%;background:linear-gradient(90deg,#6e46d9,#8b5cff);transform-origin:left}
+
+#resultScreen{
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  background:
+    radial-gradient(circle at 50% 25%,rgba(139,92,255,.15),transparent 38%),
+    #08080b;
+  opacity:0;
+  visibility:hidden;
+}
+#resultScreen.show{opacity:1;visibility:visible}
+#resultScreen h2{margin:0 0 22px;font-size:clamp(30px,4.5vw,54px);letter-spacing:.05em}
+#resultRows{width:min(700px,78%);display:flex;flex-direction:column;gap:10px}
+.result-row{
+  display:grid;grid-template-columns:110px 1fr 100px;gap:18px;align-items:center;
+  padding:13px 22px;border:1px solid #2d2d38;border-radius:15px;
+  background:rgba(13,13,18,.9);opacity:0;transform:translateY(16px) scale(.98)
+}
+.result-row.show{animation:rankIn .48s cubic-bezier(.2,.9,.2,1) forwards}
+.result-row.first{border-color:#8b5cff;box-shadow:0 0 32px rgba(139,92,255,.2)}
+.result-rank{font-size:22px;font-weight:1000;color:#a98fff}
+.result-team{font-size:24px;font-weight:900}
+.result-score{text-align:right;font-size:20px;font-weight:900;color:#ddd}
+@keyframes rankIn{to{opacity:1;transform:translateY(0) scale(1)}}
+
+
+#answerInfo{
+ position:absolute;inset:0;z-index:6;display:grid;grid-template-columns:minmax(220px,36%) 1fr;
+ gap:52px;align-items:center;padding:38px 72px;opacity:0;visibility:hidden;pointer-events:none
+}
+.posterWrap{height:330px;display:flex;align-items:center;justify-content:center}
+#posterImg{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 18px 45px rgba(0,0,0,.48)}
+.infoText{text-align:left}.infoShop{font-size:15px;color:#8f8f99;letter-spacing:.08em;margin-bottom:10px}
+.infoTitle{font-size:clamp(38px,5vw,68px);font-weight:1000;line-height:1.08;margin-bottom:24px}
+.infoRows{font-size:18px}.infoInline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.infoInline span{color:#ddd;font-weight:750}.infoInline i{color:#5f5f69;font-style:normal}
+
+</style>
+</head>
+<body>
+<div id="outerPulse"></div>
+<div class="wrap">
+<div class="top"><div id="counter">문제 01 / 01</div><div id="timer">00:30</div></div>
+<div id="stage">
+<svg id="electricFrame" viewBox="0 0 1000 410" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<filter id="electricNoise" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence id="turbulence" type="fractalNoise" baseFrequency="0.014 0.075" numOctaves="3" seed="8" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="15" xChannelSelector="R" yChannelSelector="B" result="distorted"/><feGaussianBlur in="distorted" stdDeviation="1.1" result="blur1"/><feMerge><feMergeNode in="blur1"/><feMergeNode in="distorted"/></feMerge></filter>
+<filter id="bigGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="hotGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6" result="b1"/><feGaussianBlur stdDeviation="12" result="b2"/><feMerge><feMergeNode in="b2"/><feMergeNode in="b1"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect class="electric-glow" x="14" y="14" width="972" height="382" rx="26"/>
+<rect class="electric-core" x="14" y="14" width="972" height="382" rx="26"/>
+<g id="sparkGroup"></g>
+</svg>
+<div id="ready"><strong>문제 01</strong><span>준비되면 시작합니다</span></div>
+<div id="problemWord"></div><div id="subtext">테마 제목을 맞혀주세요</div>
+<div id="syllableLayer"></div><div id="jamoLayer"></div>
+<div id="finalAnswer"></div><div id="themeMeta"></div>
+<div id="answerInfo">
+  <div class="posterWrap"><img id="posterImg" alt=""></div>
+  <div class="infoText">
+    <div id="infoShop" class="infoShop"></div>
+    <div id="infoTitle" class="infoTitle"></div>
+    <div class="infoRows infoInline">
+      <span id="infoGenre"></span><i> / </i><span id="infoDifficulty"></span><i> / </i><span id="infoTime"></span>
+    </div>
+  </div>
+</div>
+<div id="timeOver"><strong>TIME OVER</strong><span>정답판 들어주세요!</span></div>
+<div id="resultScreen"><h2>🏆 최종 결과</h2><div id="resultRows"></div></div>
+</div>
+<div class="progress"><div id="bar"></div></div>
+</div>
+<script>
+/* ============================================================
+   관객 화면 로직
+   - 대기 → 문제 공개 → 마지막 5초 경고 → TIME OVER
+   - 자모 분해/재조립 정답 애니메이션
+   - 정답 크로스페이드 → 포스터/테마정보
+   - 최종 결과 전체화면
+   ============================================================ */
+const CHO=["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"],JUNG=["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"],JONG=["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+function clean(s){return String(s??'').replace(/[\s·:|/\\\-_,.()\[\]{}]+/g,'')}function splitChar(ch){const c=ch.charCodeAt(0);if(c<0xAC00||c>0xD7A3)return[ch];const n=c-0xAC00,a=[CHO[Math.floor(n/588)],JUNG[Math.floor((n%588)/28)]],j=n%28;if(JONG[j])a.push(JONG[j]);return a}function splitString(s){return[...clean(s)].flatMap(splitChar)}
+const $=id=>document.getElementById(id),body=document.body,stage=$('stage'),timer=$('timer'),bar=$('bar'),ready=$('ready'),problemWord=$('problemWord'),subtext=$('subtext'),syllableLayer=$('syllableLayer'),jamoLayer=$('jamoLayer'),finalAnswer=$('finalAnswer'),themeMeta=$('themeMeta'),answerInfo=$('answerInfo'),posterImg=$('posterImg'),infoShop=$('infoShop'),infoTitle=$('infoTitle'),infoGenre=$('infoGenre'),infoTime=$('infoTime'),infoDifficulty=$('infoDifficulty'),timeOver=$('timeOver'),resultScreen=$('resultScreen'),resultRows=$('resultRows'),counter=$('counter'),sparkGroup=$('sparkGroup'),turbulence=$('turbulence');
+let state=null,lastRevision=-1,screenInitialized=false,localPhase='idle',sparkTimer=null,sparkSeed=8,revealToken=0,timeOverToken=0;
+
+/* 포스터 파일이 없거나 파일명이 틀렸을 때 깨진 이미지 아이콘을 숨긴다. */
+posterImg.addEventListener('error',()=>{
+  console.warn('포스터를 불러오지 못했습니다:', posterImg.src);
+  posterImg.style.display='none';
+});
+const wait=t=>new Promise(r=>setTimeout(r,t));
+function fmt(n){return`00:${String(Math.max(0,n)).padStart(2,'0')}`}
+function slots(n,y){const w=stage.clientWidth;const spread=Math.min(w*.72,Math.max(0,(n-1)*62));const start=w/2-spread/2;return Array.from({length:n},(_,i)=>({x:n===1?w/2:start+(spread*i/Math.max(1,n-1)),y}))}
+function setUrgency(rem){
+  if(rem>5||rem<=0){return}
+  const t=(5-rem)/4;
+  const crawl=.62-(.34*t), flicker=.19-(.10*t);
+  document.documentElement.style.setProperty('--electric-crawl',crawl.toFixed(2)+'s');
+  document.documentElement.style.setProperty('--electric-flicker',flicker.toFixed(2)+'s');
+  timer.style.transform=`scale(${1+(t*.12)})`;
+}
+function randomEdgePoint(){const e=Math.floor(Math.random()*4);if(e===0)return{x:30+Math.random()*940,y:14,dx:(Math.random()-.5)*80,dy:-1};if(e===1)return{x:986,y:25+Math.random()*360,dx:1,dy:(Math.random()-.5)*80};if(e===2)return{x:30+Math.random()*940,y:396,dx:(Math.random()-.5)*80,dy:1};return{x:14,y:25+Math.random()*360,dx:-1,dy:(Math.random()-.5)*80}}
+function sparkPath(){const p=randomEdgePoint(),len=32+Math.random()*58;let x=p.x,y=p.y,pts=[[x,y]];for(let i=0;i<6;i++){x+=(p.dx===1?1:p.dx===-1?-1:(Math.random()-.5))*(len/6);y+=(p.dy===1?1:p.dy===-1?-1:(Math.random()-.5))*(len/6);if(Math.abs(p.dx)!==1)x+=(Math.random()-.5)*22;if(Math.abs(p.dy)!==1)y+=(Math.random()-.5)*22;pts.push([x,y])}return'M '+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' L ')}
+function fireSpark(){if(!body.classList.contains('danger')||body.classList.contains('danger-fading'))return;sparkSeed=(sparkSeed+1)%97;turbulence.setAttribute('seed',sparkSeed);const count=Math.random()<.48?2:1;for(let k=0;k<count;k++){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',sparkPath());path.setAttribute('class','spark');sparkGroup.appendChild(path);requestAnimationFrame(()=>path.classList.add('hot'));setTimeout(()=>path.remove(),340)}}
+function startElectric(){if(sparkTimer)return;fireSpark();sparkTimer=setInterval(()=>{if(Math.random()>.12)fireSpark()},105)}
+function stopElectric(){if(sparkTimer)clearInterval(sparkTimer);sparkTimer=null;sparkGroup.innerHTML=''}
+function enterDanger(rem){body.classList.remove('danger-fading');body.classList.add('danger');startElectric();setUrgency(rem)}
+function clearDangerImmediate(){body.classList.remove('danger','danger-fading');stopElectric();timer.style.transform='';document.documentElement.style.setProperty('--electric-crawl','.62s');document.documentElement.style.setProperty('--electric-flicker','.19s')}
+async function fadeDangerToTimeOver(){
+  if(localPhase==='danger-out'||localPhase==='timeover')return;
+  const token=++timeOverToken;
+  localPhase='danger-out';
+  body.classList.add('danger-fading');
+  problemWord.getAnimations().forEach(a=>a.cancel());subtext.getAnimations().forEach(a=>a.cancel());
+  problemWord.animate([{opacity:1},{opacity:0}],{duration:360,fill:'forwards',easing:'ease-out'});
+  subtext.animate([{opacity:1},{opacity:0}],{duration:260,fill:'forwards',easing:'ease-out'});
+  await wait(520);
+  if(token!==timeOverToken)return;
+  clearDangerImmediate();
+  localPhase='timeover';
+  timeOver.animate([{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],{duration:520,fill:'forwards',easing:'cubic-bezier(.2,.9,.2,1)'});
+}
+function resetVisual(s){
+  revealToken++;timeOverToken++;clearDangerImmediate();localPhase='ready';
+  const p=s.problem;if(!p)return;
+  counter.textContent=`문제 ${String(s.problem_number).padStart(2,'0')} / ${String(s.problem_count).padStart(2,'0')}`;
+  timer.textContent=fmt(p.limit_seconds);bar.style.transform='scaleX(1)';
+  ready.getAnimations().forEach(a=>a.cancel());ready.querySelector('strong').textContent=`문제 ${String(s.problem_number).padStart(2,'0')}`;ready.style.cssText='';
+  problemWord.getAnimations().forEach(a=>a.cancel());problemWord.textContent=p.source;problemWord.style.opacity=0;problemWord.style.visibility='hidden';problemWord.style.transform='';
+  subtext.getAnimations().forEach(a=>a.cancel());subtext.style.opacity=0;subtext.style.visibility='hidden';
+  finalAnswer.getAnimations().forEach(a=>a.cancel());finalAnswer.textContent=p.answer;finalAnswer.style.opacity=0;finalAnswer.style.transform='scale(.74)';
+  themeMeta.getAnimations().forEach(a=>a.cancel());themeMeta.style.opacity=0;themeMeta.textContent='';
+  answerInfo.getAnimations().forEach(a=>a.cancel());answerInfo.style.opacity=0;answerInfo.style.visibility='hidden';
+  infoShop.textContent=p.shop_name||'';infoTitle.textContent=p.answer||'';infoGenre.textContent=p.genre||'-';infoTime.textContent=p.play_time||'-';infoDifficulty.textContent=p.official_difficulty||'-';
+  if(p.poster_filename){posterImg.src='/posters/'+encodeURIComponent(p.poster_filename);posterImg.style.display='block'}else{posterImg.removeAttribute('src');posterImg.style.display='none'};
+  timeOver.getAnimations().forEach(a=>a.cancel());timeOver.style.opacity=0;
+  syllableLayer.innerHTML='';jamoLayer.innerHTML='';document.body.classList.remove('results-mode');resultScreen.classList.remove('show');resultScreen.style.visibility='hidden';resultScreen.style.opacity='0';resultRows.innerHTML='';
+}
+function showRunning(s){
+  if(localPhase==='danger-out'||localPhase==='timeover')return;
+  if(localPhase!=='running'){localPhase='running';ready.animate([{opacity:1},{opacity:0}],{duration:220,fill:'forwards'});problemWord.style.visibility='visible';subtext.style.visibility='visible';problemWord.animate([{opacity:0,transform:'scale(.94)'},{opacity:1,transform:'scale(1)'}],{duration:300,fill:'forwards'});subtext.animate([{opacity:0},{opacity:1}],{duration:260,fill:'forwards'})}
+}
+function updateTimer(s){
+  if(s.phase!=='running'||!s.started_at)return;
+  const elapsed=(Date.now()/1000)-s.started_at;
+  const exact=s.problem.limit_seconds-elapsed;
+  const rem=Math.max(0,Math.ceil(exact));
+  timer.textContent=fmt(rem);bar.style.transform=`scaleX(${Math.max(0,exact/s.problem.limit_seconds)})`;
+  if(rem<=5&&rem>0)enterDanger(rem);else if(rem>5&&!body.classList.contains('danger-fading'))clearDangerImmediate();
+  if(rem<=0)fadeDangerToTimeOver();
+}
+async function reveal(s){
+  const token=++revealToken;timeOverToken++;clearDangerImmediate();
+  const source=clean(s.problem.source),answer=clean(s.problem.answer);localPhase='reveal';
+  ready.style.opacity=0;problemWord.style.opacity=0;problemWord.style.visibility='hidden';answerInfo.style.opacity=0;answerInfo.style.visibility='hidden';subtext.style.opacity=0;subtext.style.visibility='hidden';
+  timeOver.getAnimations().forEach(a=>a.cancel());timeOver.animate([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'});themeMeta.style.opacity=0;
+  await wait(160);if(token!==revealToken)return;
+  const chars=[...source],centers=slots(chars.length,stage.clientHeight*.48),syllables=[],all=[];syllableLayer.innerHTML='';jamoLayer.innerHTML='';
+  chars.forEach((ch,i)=>{const e=document.createElement('div');e.className='syllable';e.textContent=ch;e.style.left=centers[i].x+'px';e.style.top=centers[i].y+'px';syllableLayer.appendChild(e);syllables.push(e);splitChar(ch).forEach(j=>{const n=document.createElement('div');n.className='jamo';n.textContent=j;n.style.left=centers[i].x+'px';n.style.top=centers[i].y+'px';n.style.opacity=0;jamoLayer.appendChild(n);all.push({e:n,j,cx:centers[i].x,cy:centers[i].y})})});
+  syllables.forEach((e,i)=>e.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:'translate(-50%,-50%) scale(1.1)',opacity:1},{transform:'translate(-50%,-50%) scale(.92)',opacity:0,filter:'blur(5px)'}],{duration:620,delay:i*28,fill:'forwards'}));
+  await wait(300);
+  all.forEach((o,i)=>{const a=i*137.5*Math.PI/180,d=54+(i%4)*12,dx=Math.cos(a)*d,dy=Math.sin(a)*d;o.dx=dx;o.dy=dy;o.e.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.4)'},{opacity:1,transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`}],{duration:650,delay:i*16,fill:'forwards'})});
+  await wait(900);
+  // centered scatter cloud: symmetric around stage midpoint
+  const scatterSlots=slots(all.length,stage.clientHeight*.48);
+  all.forEach((o,i)=>{const base=scatterSlots[i];const nx=base.x+(Math.sin(i*2.17)*34),ny=105+((i*67)%195);o.x=nx;o.y=ny;o.e.animate([{left:o.cx+'px',top:o.cy+'px',transform:`translate(calc(-50% + ${o.dx}px),calc(-50% + ${o.dy}px))`},{left:nx+'px',top:ny+'px',transform:`translate(-50%,-50%) rotate(${(i%2?1:-1)*(6+i%4)}deg)`}],{duration:720,fill:'forwards'})});
+  await wait(850);
+  const target=splitString(answer),queues=new Map();all.forEach(o=>{if(!queues.has(o.j))queues.set(o.j,[]);queues.get(o.j).push(o)});
+  const match=target.map(j=>queues.get(j)?.shift()).filter(Boolean),tp=slots(target.length,stage.clientHeight*.53);
+  match.forEach((o,i)=>o.e.animate([{left:o.x+'px',top:o.y+'px',transform:getComputedStyle(o.e).transform},{left:tp[i].x+'px',top:tp[i].y+'px',transform:'translate(-50%,-50%) rotate(0)'}],{duration:1150,delay:i*28,fill:'forwards'}));
+  await wait(1550);
+  all.forEach((o,i)=>o.e.animate([{opacity:1},{opacity:0,transform:'translate(-50%,-50%) scale(.15)'}],{duration:300,delay:i*7,fill:'forwards'}));
+  await wait(180);
+  finalAnswer.animate([{opacity:0,transform:'scale(.72)',filter:'blur(12px)'},{opacity:1,transform:'scale(1.07)',filter:'blur(0)'},{opacity:1,transform:'scale(1)',filter:'blur(0)'}],{duration:700,fill:'forwards'});
+  // 완성된 정답을 잠깐 보여준 뒤, 정답과 정보 화면을 겹쳐 크로스페이드.
+  await wait(1050);
+  if(token!==revealToken)return;
+  answerInfo.style.visibility='visible';
+  finalAnswer.animate(
+    [{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.96)',filter:'blur(5px)'}],
+    {duration:650,fill:'forwards',easing:'ease-in-out'}
+  );
+  answerInfo.animate(
+    [{opacity:0,transform:'translateY(12px) scale(.985)',filter:'blur(5px)'},{opacity:1,transform:'translateY(0) scale(1)',filter:'blur(0)'}],
+    {duration:650,fill:'forwards',easing:'cubic-bezier(.2,.8,.2,1)'}
+  );
+}
+
+async function showResultsScreen(){
+  revealToken++;timeOverToken++;clearDangerImmediate();localPhase='results';
+  ready.style.opacity=0;problemWord.style.opacity=0;problemWord.style.visibility='hidden';
+  subtext.style.opacity=0;subtext.style.visibility='hidden';finalAnswer.style.opacity=0;themeMeta.style.opacity=0;timeOver.style.opacity=0;
+  syllableLayer.innerHTML='';jamoLayer.innerHTML='';
+  let data;
+  try{data=await fetch('/api/results',{cache:'no-store'}).then(r=>r.json())}catch(e){return}
+  const rows=[...(data.standings||[])].slice(0,5);
+  resultRows.innerHTML='';
+  rows.forEach((x,index)=>{
+    const sameRank=rows.filter(y=>y.rank===x.rank).length>1;
+    const row=document.createElement('div');
+    row.className='result-row'+(x.rank===1?' first':'');
+    row.innerHTML=`<div class="result-rank">${sameRank?'공동 ':''}${x.rank}등</div><div class="result-team">${x.team_name}</div><div class="result-score">${x.score}점</div>`;
+    resultRows.appendChild(row);
+  });
+  document.body.classList.add('results-mode');resultScreen.style.visibility='visible';resultScreen.style.opacity='1';resultScreen.classList.add('show');
+
+  // 5위 → 1위 분위기로 아래쪽부터 순차 등장
+  const els=[...resultRows.children];
+  const revealOrder=[...els].reverse();
+  revealOrder.forEach((el,i)=>setTimeout(()=>el.classList.add('show'),280+i*520));
+}
+
+async function poll(){
+  try{
+    const s=await fetch('/api/state',{cache:'no-store'}).then(r=>r.json());state=s;
+    // 새로 연 관객 화면에서는 이전에 남아 있던 reveal 상태를 재생하지 않는다.
+    // 최초 1회는 현재 문제의 대기 화면으로 시작한다.
+    if(!screenInitialized){
+      screenInitialized=true;
+      lastRevision=s.revision;
+      resetVisual(s);
+
+      // 단, 실제 게임이 이미 진행 중인 상태에서 관객 화면만 다시 연 경우에는
+      // 현재 타이머 화면으로 복구한다.
+      if(s.phase==='running'){
+        showRunning(s);
+      }
+      // 최초 접속 시 이전 results/reveal 상태는 자동 재생하지 않고 대기화면 유지.
+    }else if(s.revision!==lastRevision){
+      lastRevision=s.revision;
+      if(s.phase==='ready'||s.phase==='idle')resetVisual(s);
+      else if(s.phase==='running'){resetVisual(s);showRunning(s)}
+      else if(s.phase==='reveal')reveal(s)
+      else if(s.phase==='results')showResultsScreen();
+    }
+    if(s.phase==='running'){
+      const exact = s.started_at ? (s.problem.limit_seconds - ((Date.now()/1000) - s.started_at)) : s.problem.limit_seconds;
+      if(exact <= 0){
+        // 서버 phase가 running인 채로 0초에 머물러도 문제 화면을 다시 살리지 않는다.
+        // TIME OVER 전환/유지 로직만 실행한다.
+        updateTimer(s);
+      }else{
+        showRunning(s);
+        updateTimer(s);
+      }
+    }
+  }catch(e){}
+  setTimeout(poll,200)
+}
+poll();
+</script>
+</body>
+</html>

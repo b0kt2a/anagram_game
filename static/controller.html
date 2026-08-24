@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>애너그램 진행자</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+body{min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:18px}
+h1{margin:0;font-size:30px;color:#fff}h2{color:#fff}.card{box-shadow:0 12px 36px rgba(0,0,0,.16)}.nav{display:flex;gap:8px}.nav a{color:#bbb;text-decoration:none;padding:9px 12px;border:1px solid #303039;border-radius:11px;background:#141419}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:18px;align-items:start}
+.list{display:flex;flex-direction:column;gap:9px;max-height:680px;overflow:auto}
+.item{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;background:#0c0c10;border:1px solid #22222a;border-radius:15px;padding:11px 12px;cursor:pointer}
+.item.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px rgba(139,92,255,.2)}
+.num{color:#777;text-align:center;font-weight:800}.source{font-size:15px;color:#a7a7b2;margin-top:5px;font-weight:800}.answer{font-size:20px;color:#fff;font-weight:1000}.meta{display:none}.time{font-size:12px;background:#17171d;border:1px solid #292932;border-radius:999px;padding:6px 9px;color:#aaa}
+.current{background:#0b0b0f;color:#fff;border:1px solid #25252d;border-radius:16px;padding:17px;margin-bottom:12px}.current .big{font-size:25px;font-weight:900;margin:7px 0}
+.countdown{display:flex;align-items:center;justify-content:space-between;background:#0b0b0f;border:1px solid #25252d;border-radius:16px;padding:14px 17px;margin-bottom:12px}
+.countdown .label{font-size:12px;color:#777}.countdown .value{font-size:34px;font-weight:1000;letter-spacing:.04em}.countdown.running .value{color:#fff}.countdown.danger .value{color:#ff5260}
+.mini-progress{height:5px;background:#18181e;border-radius:999px;overflow:hidden;margin-top:8px}.mini-progress>div{height:100%;background:var(--accent);transform-origin:left}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{grid-column:1/-1}.status{margin-top:12px;color:#8e8e98;font-size:13px}.hint{margin-top:10px;color:#666;font-size:12px}
+.scorebox{margin-top:15px;border-top:1px solid #25252d;padding-top:15px}.team-checks{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.team-check{position:relative}.team-check input{position:absolute;opacity:0;pointer-events:none}.team-check label{display:flex;align-items:center;justify-content:center;margin:0;min-height:44px;background:#15151b;border:1px solid #303039;border-radius:12px;color:#aaa;font-weight:900;cursor:pointer}.team-check input:checked+label{background:rgba(88,217,143,.12);border-color:#58d98f;color:#70e8a5}
+.rankings{margin-top:14px;display:flex;flex-direction:column;gap:7px}.rank-row{color:#ddd;display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center;background:#0c0c10;border:1px solid #22222a;border-radius:12px;padding:10px 12px}.rank{font-weight:1000;color:#b5a0ff}.score{font-weight:900}
+.reset-score{width:100%;margin-top:9px;min-height:38px;background:transparent;border:1px solid #3a2529;color:#a8757c;border-radius:10px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}header{flex-direction:column;align-items:flex-start}}
+
+/* ===== 글씨 크기 직접 수정할 때 여기 숫자만 바꾸면 돼 =====
+   제목 h1: 30px
+   현재 문제 .current .big: 25px
+   카운트다운 .countdown .value: 34px
+   버튼 .btn: 15px
+======================================================== */
+
+#gmDangerPulse{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:9999;
+  opacity:0;
+  background:rgba(255,28,48,.34);
+  mix-blend-mode:screen;
+}
+body.gm-danger #gmDangerPulse{
+  animation:gmRedPulse 1s ease-in-out infinite;
+}
+@keyframes gmRedPulse{
+  0%,100%{opacity:.08}
+  50%{opacity:.78}
+}
+
+/* 진행자 모바일/태블릿 */
+@media(max-width:980px){
+  .wrap{width:min(96vw,900px);margin:16px auto 40px}
+  header{margin-bottom:14px}
+  h1{font-size:26px}
+  .grid{grid-template-columns:1fr;gap:14px}
+  .card{padding:16px}
+  .list{max-height:320px}
+  .current .big{font-size:28px}
+  .countdown .value{font-size:42px}
+  .controls button{min-height:54px;font-size:17px}
+  .team-check label{min-height:52px;font-size:16px}
+  .nav a{padding:10px 12px}
+}
+
+@media(max-width:640px){
+  .wrap{width:96vw;margin:10px auto 28px}
+  header{flex-direction:column;align-items:stretch;gap:10px}
+  h1{font-size:23px}
+  .nav{width:100%}
+  .nav a{flex:1;text-align:center}
+  .card{padding:13px;border-radius:16px}
+  .list{max-height:250px}
+  .item{grid-template-columns:36px minmax(0,1fr) 52px;padding:10px 9px}
+  .source{font-size:16px}
+  .answer,.meta{font-size:11px}
+  .current{padding:14px}
+  .current .big{font-size:26px}
+  .countdown{padding:12px 14px}
+  .countdown .value{font-size:38px}
+  .controls{grid-template-columns:1fr}
+  .controls .full{grid-column:auto}
+  .controls button{min-height:56px;font-size:18px}
+  .team-checks{grid-template-columns:repeat(5,1fr);gap:5px}
+  .team-check label{min-height:50px;font-size:15px}
+  .rank-row{grid-template-columns:54px 1fr auto;padding:9px 10px}
+  .hint,.status{font-size:12px}
+}
+
+
+.next-btn{background:#262631;color:#fff;border:1px solid #3a3a46}
+.results-btn{background:linear-gradient(135deg,#7450e8,#a05cff);color:#fff;box-shadow:0 8px 24px rgba(139,92,255,.18)}
+.controls .results-btn{grid-column:1/-1}
+@media(max-width:640px){
+  .controls .results-btn{grid-column:auto}
+}
+
+</style>
+</head>
+<body><div id="gmDangerPulse"></div>
+<div class="wrap">
+<header>
+  <div><h1>진행자 화면</h1><div class="muted">DB 출제 순서대로 진행 · 카운트다운 · 팀별 정답 체크</div></div>
+  <div class="nav"><a href="/manage">문제관리</a><a href="/screen" target="_blank">관객화면</a></div>
+</header>
+<div class="grid">
+  <section class="card"><h2>문제은행</h2><div id="list" class="list"></div></section>
+  <aside class="card">
+    <h2>현재 선택</h2>
+    <div id="current" class="current"></div>
+    <div id="countdown" class="countdown"><div><div class="label">남은 시간</div><div class="mini-progress"><div id="miniBar"></div></div></div><div id="countValue" class="value">00:30</div></div>
+    <div class="controls">
+      <button id="start" class="btn primary">타이머 시작</button>
+      <button id="reveal" class="btn primary">정답 공개</button>
+      <button id="reset" class="btn secondary">대기 화면으로</button>
+      <button id="next" class="btn next-btn">다음 문제</button>
+      <button id="showResults" class="btn results-btn">🏆 결과 발표</button>
+    </div>
+    <div id="status" class="status"></div>
+    <div class="hint">문제를 골라도 관객에게는 번호만 보여. <b>타이머 시작</b>을 눌러야 문제가 공개돼.</div>
+
+    <div class="scorebox">
+      <h2 style="margin:0 0 10px">이 문제 정답 팀</h2>
+      <div id="teamChecks" class="team-checks"></div>
+      <div class="hint">보드판 확인 후 맞힌 팀만 체크. 체크 즉시 DB에 저장돼.</div>
+      <h2 style="margin:16px 0 8px">누적 순위</h2>
+      <div id="rankings" class="rankings"></div>
+      <button id="resetScores" class="reset-score">전체 점수 초기화</button>
+    </div>
+  </aside>
+</div>
+</div>
+<script>
+/* ============================================================
+   진행자 화면 로직
+   - 문제 선택 / 타이머 / 정답 공개 / 다음 문제
+   - 문제별 팀 정답 체크 / 누적 점수 / 최종 결과 발표
+   ============================================================ */
+const $=id=>document.getElementById(id);
+let problems=[],state=null,results={team_count:5,by_problem:{},standings:[]};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function api(url,opt={}){
+  const r=await fetch(url,{headers:{'Content-Type':'application/json'},cache:'no-store',...opt});
+  let d={};
+  try{d=await r.json()}catch{}
+  if(!r.ok){d.httpStatus=r.status;throw d}
+  return d
+}
+function fmt(sec){return`00:${String(Math.max(0,sec)).padStart(2,'0')}`}
+async function refreshAll(){problems=(await api('/api/problems')).problems;state=await api('/api/state');results=await api('/api/results');render()}
+function render(){
+  const list=$('list'); list.innerHTML='';
+  problems.forEach((p,i)=>{
+    const active=state?.problem?.id===p.id;
+    const e=document.createElement('div');e.className='item'+(active?' active':'');
+    e.innerHTML=`<div class="num">${String(i+1).padStart(2,'0')}</div><div><div class="answer">${esc(p.answer)}</div><div class="source">${esc(p.source)}</div></div><div class="time">30s</div>`;
+    /* 진행자 화면에서는 문제 목록을 클릭해도 선택되지 않는다. */
+    list.appendChild(e);
+  });
+  const p=state?.problem;
+  if(!p){$('current').innerHTML='문제 없음';return}
+  $('current').innerHTML=`<div class="muted">문제 ${state.problem_number} / ${state.problem_count}</div><div class="big">${esc(p.answer)}</div><div style="font-size:17px;font-weight:800;color:#aaa;margin-top:8px">${esc(p.source)}</div>`;
+  renderTeamChecks();
+  renderRankings();
+  updateCountdown();
+}
+function renderTeamChecks(){
+  const box=$('teamChecks'); box.innerHTML='';
+  const pid=String(state?.problem?.id??'');
+  const correct=new Set(results.by_problem?.[pid]||[]);
+  for(let n=1;n<=Number(results.team_count||5);n++){
+    const wrap=document.createElement('div');wrap.className='team-check';
+    wrap.innerHTML=`<input type="checkbox" id="team_${n}" ${correct.has(n)?'checked':''}><label for="team_${n}">${n}팀</label>`;
+    const input=wrap.querySelector('input');
+    input.addEventListener('change',async()=>{results=await api('/api/results/set',{method:'POST',body:JSON.stringify({problem_id:state.problem.id,team_no:n,correct:input.checked})});renderTeamChecks();renderRankings()});
+    box.appendChild(wrap);
+  }
+}
+function renderRankings(){
+  const box=$('rankings');box.innerHTML='';
+  (results.standings||[]).forEach(x=>{
+    const e=document.createElement('div');e.className='rank-row';
+    const rankText=(results.standings.filter(y=>y.rank===x.rank).length>1?'공동 ':'')+x.rank+'등';
+    e.innerHTML=`<div class="rank">${rankText}</div><div>${esc(x.team_name)}</div><div class="score">${x.score}점</div>`;
+    box.appendChild(e);
+  });
+}
+function updateCountdown(){
+  const p=state?.problem;if(!p)return;
+  let rem=p.limit_seconds;
+  let ratio=1;
+  if(state.phase==='running'&&state.started_at){
+    const elapsed=(Date.now()/1000)-state.started_at;
+    rem=Math.max(0,Math.ceil(p.limit_seconds-elapsed));
+    ratio=Math.max(0,(p.limit_seconds-elapsed)/p.limit_seconds);
+  } else if(state.phase==='reveal'||state.phase==='results') {
+    rem=0;ratio=0;
+  }
+  $('countValue').textContent=fmt(rem);
+  $('miniBar').style.transform=`scaleX(${ratio})`;
+  const dangerNow = state.phase==='running' && rem<=5 && rem>0;
+  $('countdown').className='countdown'+(state.phase==='running'?' running':'')+(dangerNow?' danger':'');
+  document.body.classList.toggle('gm-danger', dangerNow);
+}
+$('start').onclick=async()=>{state=await api('/api/state/start',{method:'POST',body:'{}'});render();$('status').textContent='문제 공개 + 타이머 시작!'};
+$('reveal').onclick=async()=>{document.body.classList.remove('gm-danger');state=await api('/api/state/reveal',{method:'POST',body:'{}'});render();$('status').textContent='정답 공개 애니메이션 실행!'};
+$('reset').onclick=async()=>{document.body.classList.remove('gm-danger');state=await api('/api/state/reset',{method:'POST',body:'{}'});render();$('status').textContent='대기 화면으로 돌아감.'};
+
+$('next').onclick=async()=>{
+  document.body.classList.remove('gm-danger');
+  if(!state?.problem)return;
+
+  const currentIdx=problems.findIndex(p=>p.id===state.problem.id);
+  if(currentIdx<0){
+    $('status').textContent='현재 문제 위치를 찾지 못했어.';
+    return;
+  }
+  if(currentIdx>=problems.length-1){
+    $('status').textContent='마지막 문제야! 이제 결과 발표를 누르면 돼 🏆';
+    return;
+  }
+
+  // 이전 문제 체크가 남아 보이지 않도록 먼저 화면에서 전부 해제.
+  document.querySelectorAll('#teamChecks input').forEach(input=>input.checked=false);
+
+  try{
+    const nextProblem=problems[currentIdx+1];
+    state=await api('/api/state/select',{
+      method:'POST',
+      body:JSON.stringify({problem_id:nextProblem.id})
+    });
+    results=await api('/api/results');
+    render();
+    $('status').textContent=`문제 ${state.problem_number}로 이동. 정답팀 체크는 새 문제 기준으로 초기화됐어.`;
+  }catch(e){
+    $('status').textContent=e.error||'다음 문제 이동 실패';
+  }
+};
+
+$('showResults').onclick=async()=>{
+  document.body.classList.remove('gm-danger');
+  if(!confirm('현재까지 체크한 팀 점수로 최종 결과를 발표할까?'))return;
+  try{
+    state=await api('/api/state/results',{method:'POST',body:'{}'});
+    results=state.results||await api('/api/results');
+    render();
+    $('status').textContent='관객 화면에 최종 결과 발표! 🏆';
+  }catch(e){
+    $('status').textContent=(e.httpStatus===404)
+      ? '이전 app.py가 실행 중이야. Python 서버를 종료하고 새 app.py로 다시 실행해줘.'
+      : (e.error||'결과 발표 실행 실패');
+  }
+};
+
+$('resetScores').onclick=async()=>{if(!confirm('모든 문제의 팀 점수를 초기화할까?'))return;results=await api('/api/results/reset',{method:'POST',body:'{}'});renderTeamChecks();renderRankings();$('status').textContent='전체 점수를 초기화했어.'};
+setInterval(updateCountdown,150);
+setInterval(async()=>{try{const next=await api('/api/state');if(!state||next.revision!==state.revision){state=next;render()}else state=next}catch{}},500);
+refreshAll();
+</script>
+</body>
+</html>

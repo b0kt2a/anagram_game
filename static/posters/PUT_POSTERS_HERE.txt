@@ -1,0 +1,2 @@
+포스터 JPG/PNG/WebP 파일을 이 폴더에 넣고 /manage에서 파일명을 입력하세요.
+예: hangun.jpg
