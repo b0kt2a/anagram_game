@@ -102,6 +102,7 @@ body.gm-danger #gmDangerPulse{
 .next-btn{background:#262631;color:#fff;border:1px solid #3a3a46}
 .results-btn{background:linear-gradient(135deg,#7450e8,#a05cff);color:#fff;box-shadow:0 8px 24px rgba(139,92,255,.18)}
 .controls .results-btn{grid-column:1/-1}
+.timer-choice{margin:14px 0 10px}.timer-choice .label{font-size:12px;color:#aaa;margin-bottom:7px}.timer-options{display:grid;grid-template-columns:1fr 1fr;gap:7px}.timer-option{min-height:44px;border-radius:12px;border:1px solid #303039;background:#15151b;color:#aaa;font-weight:900}.timer-option.active{background:rgba(116,80,232,.18);border-color:#8b5cff;color:#fff;box-shadow:0 0 0 1px rgba(139,92,255,.12) inset}
 @media(max-width:640px){
   .controls .results-btn{grid-column:auto}
 }
@@ -119,6 +120,13 @@ body.gm-danger #gmDangerPulse{
     <h2>현재 선택</h2>
     <div id="current" class="current"></div>
     <div id="countdown" class="countdown"><div><div class="label">남은 시간</div><div class="mini-progress"><div id="miniBar"></div></div></div><div id="countValue" class="value">00:30</div></div>
+    <div class="timer-choice">
+      <div class="label">제한시간 선택</div>
+      <div class="timer-options">
+        <button type="button" class="timer-option active" data-seconds="30">30초</button>
+        <button type="button" class="timer-option" data-seconds="60">60초</button>
+      </div>
+    </div>
     <div class="controls">
       <button id="start" class="btn primary">타이머 시작</button>
       <button id="reveal" class="btn primary">정답 공개</button>
@@ -148,6 +156,7 @@ body.gm-danger #gmDangerPulse{
    ============================================================ */
 const $=id=>document.getElementById(id);
 let problems=[],state=null,results={team_count:5,by_problem:{},standings:[]};
+let selectedLimit=30;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function api(url,opt={}){
   const r=await fetch(url,{headers:{'Content-Type':'application/json'},cache:'no-store',...opt});
@@ -163,7 +172,11 @@ function render(){
   // 출제 순서는 문제관리에서 미리 정하고, 여기서는 현재 문제 진행만 담당한다.
 const p=state?.problem;
   if(!p){$('current').innerHTML='문제 없음';return}
-  $('current').innerHTML=`<div class="muted">문제 ${state.problem_number} / ${state.problem_count}</div><div class="big">${esc(p.answer)}</div><div style="font-size:17px;font-weight:800;color:#aaa;margin-top:8px">${esc(p.source)}</div>`;
+  const problemLabel = state.problem_number === 1
+    ? '연습문제 01'
+    : `문제 ${String(state.problem_number - 1).padStart(2,'0')}`;
+  const totalCount = Math.max(0, state.problem_count - 1);
+  $('current').innerHTML=`<div class="muted">${problemLabel} / 총 ${totalCount}문제</div><div class="big">${esc(p.answer)}</div><div style="font-size:17px;font-weight:800;color:#aaa;margin-top:8px">${esc(p.source)}</div>`;
   renderTeamChecks();
   renderRankings();
   updateCountdown();
@@ -206,9 +219,14 @@ function updateCountdown(){
   $('countdown').className='countdown'+(state.phase==='running'?' running':'')+(dangerNow?' danger':'');
   document.body.classList.toggle('gm-danger', dangerNow);
 }
-$('start').onclick=async()=>{state=await api('/api/state/start',{method:'POST',body:'{}'});render();$('status').textContent='문제 공개 + 타이머 시작!'};
+document.querySelectorAll('.timer-option').forEach(btn=>btn.addEventListener('click',()=>{
+  selectedLimit=Number(btn.dataset.seconds);
+  document.querySelectorAll('.timer-option').forEach(x=>x.classList.toggle('active',x===btn));
+  if(state?.phase!=='running'){$('countValue').textContent=fmt(selectedLimit);$('miniBar').style.transform='scaleX(1)'}
+}));
+$('start').onclick=async()=>{state=await api('/api/state/start',{method:'POST',body:JSON.stringify({limit_seconds:selectedLimit})});render();$('status').textContent=`문제 공개 + ${selectedLimit}초 타이머 시작!`};
 $('reveal').onclick=async()=>{document.body.classList.remove('gm-danger');state=await api('/api/state/reveal',{method:'POST',body:'{}'});render();$('status').textContent='정답 공개 애니메이션 실행!'};
-$('reset').onclick=async()=>{document.body.classList.remove('gm-danger');state=await api('/api/state/reset',{method:'POST',body:'{}'});render();$('status').textContent='문제 01 대기 화면으로 돌아감.'};
+$('reset').onclick=async()=>{document.body.classList.remove('gm-danger');state=await api('/api/state/reset',{method:'POST',body:'{}'});render();$('status').textContent='연습문제 01 대기 화면으로 돌아감.'};
 
 $('next').onclick=async()=>{
   document.body.classList.remove('gm-danger');
@@ -235,7 +253,10 @@ $('next').onclick=async()=>{
     });
     results=await api('/api/results');
     render();
-    $('status').textContent=`문제 ${state.problem_number}로 이동. 정답팀 체크는 새 문제 기준으로 초기화됐어.`;
+    const movedLabel = state.problem_number === 1
+      ? '연습문제 01'
+      : `문제 ${String(state.problem_number - 1).padStart(2,'0')}`;
+    $('status').textContent=`${movedLabel}로 이동. 정답팀 체크는 새 문제 기준으로 초기화됐어.`;
   }catch(e){
     $('status').textContent=e.error||'다음 문제 이동 실패';
   }

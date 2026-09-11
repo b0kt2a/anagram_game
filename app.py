@@ -35,6 +35,8 @@ STATE = {
     "problem_id": None,
     "phase": "idle",  # idle | ready | running | reveal | results
     "started_at": None,
+    # GM에서 선택한 진행 제한시간. 문제 DB 값은 건드리지 않고 게임 상태에서만 덮어쓴다.
+    "selected_limit_seconds": 30,
     "revision": 0,
 }
 
@@ -284,6 +286,10 @@ def public_state():
     with STATE_LOCK:
         snapshot = dict(STATE)
     p = get_problem(snapshot["problem_id"])
+    if p:
+        # DB의 원본 limit_seconds는 보존하고, 현재 GM 선택값만 화면에 전달한다.
+        p = dict(p)
+        p["limit_seconds"] = snapshot.get("selected_limit_seconds", 30)
     if not p:
         return {"phase": "idle", "problem": None, "revision": snapshot["revision"], "server_time": time.time()}
     problems = get_all_problems()
@@ -418,7 +424,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json(public_state())
         if path == "/api/state/start":
             ensure_selected_problem()
+            try:
+                requested_limit = int(data.get("limit_seconds", STATE.get("selected_limit_seconds", 30)))
+            except (TypeError, ValueError):
+                requested_limit = 30
+            if requested_limit not in (30, 60):
+                return self._send_json({"error": "제한시간은 30초 또는 60초만 선택할 수 있습니다."}, 400)
             with STATE_LOCK:
+                STATE["selected_limit_seconds"] = requested_limit
                 STATE["phase"] = "running"
                 STATE["started_at"] = time.time()
                 STATE["revision"] += 1

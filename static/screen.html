@@ -348,9 +348,12 @@ async function fadeDangerToTimeOver(){
 function resetVisual(s){
   revealToken++;timeOverToken++;clearDangerImmediate();localPhase='ready';
   const p=s.problem;if(!p)return;
-  counter.textContent=`문제 ${String(s.problem_number).padStart(2,'0')}`;
+  const problemLabel = s.problem_number === 1
+    ? '연습문제 01'
+    : `문제 ${String(s.problem_number - 1).padStart(2,'0')}`;
+  counter.textContent=problemLabel;
   timer.textContent=fmt(p.limit_seconds);bar.style.transform='scaleX(1)';
-  ready.getAnimations().forEach(a=>a.cancel());ready.querySelector('strong').textContent=`문제 ${String(s.problem_number).padStart(2,'0')}`;ready.style.cssText='';
+  ready.getAnimations().forEach(a=>a.cancel());ready.querySelector('strong').textContent=problemLabel;ready.style.cssText='';
   problemWord.getAnimations().forEach(a=>a.cancel());problemWord.textContent=p.source;problemWord.style.opacity=0;problemWord.style.visibility='hidden';problemWord.style.transform='';
   subtext.getAnimations().forEach(a=>a.cancel());subtext.style.opacity=0;subtext.style.visibility='hidden';
   finalAnswer.getAnimations().forEach(a=>a.cancel());finalAnswer.textContent=p.answer;finalAnswer.style.opacity=0;finalAnswer.style.transform='scale(.74)';
